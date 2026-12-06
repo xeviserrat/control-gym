@@ -23,11 +23,11 @@
 
 ### Mid-session exercise swap
 
-During an active workout, tap **Cambiar ejercicio** under the current exercise name to substitute another exercise from the library (e.g. when equipment is taken). The swap:
+During an active workout, tap **Cambiar ejercicio** under the current exercise name to substitute another exercise from the library (e.g. when equipment is taken). After selecting or creating the replacement, choose **Series del nuevo ejercicio** and confirm. The field starts with the current set target. The swap:
 
-- Updates only the current session (`WorkoutExercise.exerciseId`), not the routine template
-- Keeps sets, rep range, and rest from the original routine exercise
-- Clears any logged sets for that exercise slot (they belonged to the previous exercise)
+- Saves the exercise and the set target (1–20) on the current session
+- Keeps the existing rep range and rest
+- Warns before clearing any logged sets for that exercise slot and starts at set 1 of the replacement
 - Prefills weight/reps from the new exercise's previous performance on refresh
 
 ## Supersets

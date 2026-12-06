@@ -1,6 +1,6 @@
 # Pendientes de Control Gym
 
-Cada fila es un encargo para un futuro agente. Todas las tareas están pendientes. Los identificadores sirven para referenciar el encargo en una rama o PR.
+Cada fila es un encargo para un futuro agente. Los identificadores sirven para referenciar el encargo en una rama o PR.
 
 ## Fase 1 · Progreso y vuelta al gimnasio
 
@@ -23,6 +23,7 @@ Cada fila es un encargo para un futuro agente. Todas las tareas están pendiente
 |---|---|---|
 | [ ] | **CG-06 · Modo exprés** | Configurar prioridades, previsualizar recortes y ejecutar el plan ajustado. Verificar su interacción con CG-03. [Spec](./specs/entrenamiento.md#modo-exprés) |
 | [ ] | **CG-07 · Alternativas por material** | Etiquetar ejercicios, ordenar sustitutos y recordar la última elección compatible. [Spec](./specs/entrenamiento.md#alternativas-por-material) |
+| Implementado | **Series al cambiar un ejercicio** | Elegir las series del sustituto en la sesión activa. [Spec](./specs/entrenamiento.md#series-al-cambiar-un-ejercicio) |
 
 ## Fase 4 · Entrenar sin cobertura
 

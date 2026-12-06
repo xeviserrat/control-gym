@@ -435,12 +435,14 @@ export async function skipExercise(workoutExerciseId: string) {
 export async function swapWorkoutExercise(
   workoutExerciseId: string,
   newExerciseId: string,
+  targetSets?: number,
 ) {
   const user = await requireUser();
 
   const parsed = swapWorkoutExerciseSchema.safeParse({
     workoutExerciseId,
     newExerciseId,
+    targetSets,
   });
   if (!parsed.success) {
     return actionError(parsed.error.issues[0]?.message ?? "Datos inválidos");
@@ -473,7 +475,10 @@ export async function swapWorkoutExercise(
 
     await tx.workoutExercise.update({
       where: { id: parsed.data.workoutExerciseId },
-      data: { exerciseId: parsed.data.newExerciseId },
+      data: {
+        exerciseId: parsed.data.newExerciseId,
+        targetSets: parsed.data.targetSets,
+      },
     });
   });
 
