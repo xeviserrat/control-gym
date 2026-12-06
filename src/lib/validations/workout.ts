@@ -14,9 +14,12 @@ export const startWorkoutSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
+export const MAX_SWAP_SETS = 20;
+
 export const swapWorkoutExerciseSchema = z.object({
   workoutExerciseId: z.string().uuid(),
   newExerciseId: z.string().uuid(),
+  targetSets: z.number().int().min(1).max(MAX_SWAP_SETS).optional(),
 });
 
 export type CompleteSetInput = z.infer<typeof completeSetSchema>;

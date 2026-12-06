@@ -52,6 +52,13 @@ Estas specs describen trabajo pendiente. El [documento de pendientes](../pendien
 
 **Aceptación.** Si para un press el usuario indica que solo tiene mancuernas, aparecen primero alternativas compatibles para pecho. Una preferencia anterior por una máquina no desplaza las opciones disponibles y la rutina original conserva su ejercicio.
 
+## Series al cambiar un ejercicio
+
+- Después de seleccionar o crear un sustituto durante el entrenamiento, poder elegir entre 1 y 20 series. El valor inicial es el objetivo de la sesión para el ejercicio actual, limitado a ese intervalo.
+- Al confirmar, aplicar el cambio solo a la sesión activa, actualizar el total de series y empezar por la primera del sustituto. Si el ejercicio anterior tiene series registradas, avisar antes de borrarlas.
+
+**Aceptación.** En una sesión con un ejercicio de tres series, elegir un sustituto y confirmar cuatro series muestra «Serie 1 / 4» y aumenta el objetivo de la sesión en una serie. La próxima sesión vuelve a cargar la rutina original.
+
 ## Semana de descarga
 
 **Objetivo.** Avisar al usuario de cuándo toca reducir la carga de entrenamiento según la frecuencia que configure.
