@@ -54,6 +54,8 @@ Estas specs describen trabajo pendiente. El [documento de pendientes](../pendien
 
 ## Series al cambiar un ejercicio
 
+- En «Cambiar ejercicio», permitir ajustar las series del ejercicio actual solo para esta sesión (1 a 20). Conservar los registros y rechazar un total inferior al número de la última serie registrada. Si la serie visible queda fuera del nuevo total, mostrar la última del mismo ejercicio.
+
 - Después de seleccionar o crear un sustituto durante el entrenamiento, poder elegir entre 1 y 20 series. El valor inicial es el objetivo de la sesión para el ejercicio actual, limitado a ese intervalo.
 - Al confirmar, aplicar el cambio solo a la sesión activa, actualizar el total de series y empezar por la primera del sustituto. Si el ejercicio anterior tiene series registradas, avisar antes de borrarlas.
 

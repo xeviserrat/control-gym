@@ -496,6 +496,30 @@ export async function pairWorkoutExercise(
   return result;
 }
 
+const resizeSchema = swapWorkoutExerciseSchema.omit({ newExerciseId: true }).required();
+
+export async function changeWorkoutSets(workoutExerciseId: string, targetSets: number) {
+  const user = await requireUser();
+  if (!resizeSchema.safeParse({ workoutExerciseId, targetSets }).success) {
+    return actionError("Número de series inválido");
+  }
+
+  const [updated] = await prisma.workoutExercise.updateManyAndReturn({
+    where: {
+      id: workoutExerciseId,
+      workout: { userId: user.id, status: "IN_PROGRESS" },
+      skipped: false,
+      sets: { none: { setNumber: { gt: targetSets } } },
+    },
+    data: { targetSets },
+    select: { workoutId: true },
+  });
+  if (!updated) return actionError("Comprueba que la sesión sigue activa y que incluyes todas las series registradas.");
+
+  revalidatePath(`/train/${updated.workoutId}`);
+  return actionSuccess(undefined);
+}
+
 export async function swapWorkoutExercise(
   workoutExerciseId: string,
   newExerciseId: string,
