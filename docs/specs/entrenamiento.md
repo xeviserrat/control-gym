@@ -79,3 +79,11 @@ Estas specs describen trabajo pendiente. El [documento de pendientes](../pendien
 - La primera versión cubre rutinas descargadas, registro de series y finalización. Las sesiones sincronizadas pasan al historial y cuentan para récords y rotación según cuándo se entrenó.
 
 **Aceptación.** En modo avión se puede empezar una rutina descargada, registrar series, cerrar y reabrir la app y terminar la sesión. Al volver la red, incluso si falla el primer intento, aparece una sola sesión con todas sus series. Otra cuenta del dispositivo no puede ver ni sincronizar los datos pendientes.
+
+## Entrelazar durante la sesión
+
+Desde «Cambiar ejercicio», elegir «Entrelazar» para alternar con otro ejercicio pendiente o uno nuevo de 1 a 20 series. Se mantienen los descansos y registros de ambos. Un ejercicio nuevo toma el rango de repeticiones y el descanso del actual. Se excluyen ejercicios omitidos, terminados o agrupados.
+
+**Aceptación.** Tras A1, elegir B de tres series debe continuar con B1, A2, B2, A3, B3, A4 si A tenía cuatro series. Recargar conserva el orden. La próxima sesión usa la rutina original.
+
+Cada pareja guarda el identificador de A y los números de serie ya registrados en cada WorkoutExercise. Esta instantánea permite reconstruir el orden aunque se hayan completado series sueltas.
