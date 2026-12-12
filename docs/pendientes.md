@@ -23,6 +23,7 @@ Cada fila es un encargo para un futuro agente. Los identificadores sirven para r
 |---|---|---|
 | [ ] | **CG-06 · Modo exprés** | Configurar prioridades, previsualizar recortes y ejecutar el plan ajustado. Verificar su interacción con CG-03. [Spec](./specs/entrenamiento.md#modo-exprés) |
 | [ ] | **CG-07 · Alternativas por material** | Etiquetar ejercicios, ordenar sustitutos y recordar la última elección compatible. [Spec](./specs/entrenamiento.md#alternativas-por-material) |
+| En revisión | **Entrelazar durante la sesión** | [Spec](./specs/entrenamiento.md#entrelazar-durante-la-sesión). Pendiente de validar con la migración aplicada. |
 | Implementado | **Series al cambiar un ejercicio** | Elegir las series del sustituto en la sesión activa. [Spec](./specs/entrenamiento.md#series-al-cambiar-un-ejercicio) |
 
 ## Fase 4 · Entrenar sin cobertura
