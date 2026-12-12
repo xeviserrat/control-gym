@@ -61,13 +61,16 @@ Estas specs describen trabajo pendiente. El [documento de pendientes](../pendien
 
 ## Semana de descarga
 
+**CG-10 · Implementada en rama.** Perfil guarda la preferencia en `user_metadata.deload` de Supabase Auth. Los campos son `enabled`, `interval` en semanas y `start` como fecha local del lunes (AAAA-MM-DD). Se proponen cuatro semanas al activar los avisos por primera vez. No requiere migración.
+
 **Objetivo.** Avisar al usuario de cuándo toca reducir la carga de entrenamiento según la frecuencia que configure.
 
 - En Perfil, permitir activar los avisos y elegir un intervalo en semanas enteras, con un mínimo de dos. Guardar la configuración por usuario. Los avisos están desactivados por defecto.
-- Contar semanas de lunes a domingo en la hora local del usuario. La semana de activación cuenta como semana 1 y la última semana de cada ciclo es de descarga. Cambiar el intervalo conserva la semana de inicio. Desactivar y volver a activar los avisos inicia un nuevo ciclo.
+- En Perfil, permitir indicar y corregir la última semana de descarga, incluida la actual. Rechazar semanas futuras. Guardar como referencia el lunes de la semana elegida según la fecha local del usuario.
+- Contar de lunes a domingo. La semana elegida es de descarga y la siguiente descarga empieza tantas semanas después como indique el intervalo. Repetir el ciclo desde esa referencia, aunque se cambie la frecuencia o se desactiven y reactiven los avisos.
 - Mostrar en Inicio y Entrenar «La próxima semana toca descarga» durante la semana anterior y «Esta semana toca descarga» durante la semana de descarga. Ocultar el aviso el resto de semanas y cuando esté desactivado. El usuario decide cómo ajustar el entrenamiento.
 
-**Aceptación.** Con un intervalo de cuatro semanas, la semana 3 muestra el aviso de la próxima semana y la semana 4 muestra el aviso de la semana actual. Los avisos se repiten en las semanas 7 y 8. Al desactivarlos, desaparecen.
+**Aceptación.** Si el usuario activa los avisos el 18 de marzo de 2026, elige como última descarga la semana del miércoles 4 de marzo y configura cuatro semanas, la referencia es el lunes 2 de marzo. Del 23 al 29 de marzo aparece el aviso previo y del 30 de marzo al 5 de abril el de descarga. La siguiente descarga empieza el 27 de abril. Al desactivar los avisos, desaparecen.
 
 ## Entrenar sin cobertura
 

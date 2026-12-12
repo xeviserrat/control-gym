@@ -5,12 +5,12 @@
 | Module | Path | Description |
 |--------|------|-------------|
 | Auth | `/login`, `/register`, `/forgot-password` | Supabase email/password auth |
-| Dashboard | `/dashboard` | Weekly stats, quick actions |
+| Dashboard | `/dashboard` | Weekly stats, quick actions, deload reminders |
 | Routines | `/routines`, `/routines/[id]` | CRUD, editor, supersets |
 | Exercises | `/exercises`, `/exercises/[id]` | Library (search, filters), CRUD for user exercises, history, chart |
-| Train | `/train`, `/train/[id]` | Start workout, session UI |
+| Train | `/train`, `/train/[id]` | Start workout, session UI, deload reminders |
 | History | `/history`, `/history/[id]` | Past workouts |
-| Profile | `/profile` | Theme, logout |
+| Profile | `/profile` | Theme, deload reminders, invitations, logout |
 
 ## Workout flow
 

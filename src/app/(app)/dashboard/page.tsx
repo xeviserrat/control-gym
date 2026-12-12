@@ -1,3 +1,4 @@
+import { DeloadNotice } from "@/components/profile/deload";
 import { AppLink } from "@/components/ui/app-link";
 import { AppHeader } from "@/components/layout/app-header";
 import { Card } from "@/components/ui/card";
@@ -12,6 +13,7 @@ export default async function DashboardPage() {
     <>
       <AppHeader title="Dashboard" />
       <main className="space-y-6 px-4 py-6">
+        <DeloadNotice />
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-medium text-muted-foreground">
