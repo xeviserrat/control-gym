@@ -1,3 +1,4 @@
+import { DeloadForm } from "@/components/profile/deload";
 import { AppHeader } from "@/components/layout/app-header";
 import { ThemeSelector } from "@/components/profile/theme-selector";
 import { InvitationForm } from "@/components/profile/invitation-form";
@@ -25,6 +26,7 @@ export default async function ProfilePage() {
           <ThemeSelector />
         </section>
 
+        <DeloadForm />
         <InvitationForm />
         <LogoutButton />
       </main>

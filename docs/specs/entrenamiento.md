@@ -61,6 +61,8 @@ Estas specs describen trabajo pendiente. El [documento de pendientes](../pendien
 
 ## Semana de descarga
 
+**CG-10 · Implementada en rama.** Perfil guarda la preferencia en `user_metadata.deload` de Supabase Auth. Los campos son `enabled`, `interval` en semanas y `start` como fecha local del lunes (AAAA-MM-DD). Se proponen cuatro semanas al activar los avisos por primera vez. No requiere migración.
+
 **Objetivo.** Avisar al usuario de cuándo toca reducir la carga de entrenamiento según la frecuencia que configure.
 
 - En Perfil, permitir activar los avisos y elegir un intervalo en semanas enteras, con un mínimo de dos. Guardar la configuración por usuario. Los avisos están desactivados por defecto.

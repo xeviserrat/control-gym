@@ -1,3 +1,4 @@
+import { DeloadNotice } from "@/components/profile/deload";
 import { AppHeader } from "@/components/layout/app-header";
 import { getActiveWorkout } from "@/lib/actions/workouts";
 import { getRoutines } from "@/lib/actions/routines";
@@ -16,6 +17,7 @@ export default async function TrainPage({
       <>
         <AppHeader title="Let's Train" />
         <main className="px-4 py-6">
+          <DeloadNotice />
           <PendingWorkout
             key={activeWorkout.id}
             workoutId={activeWorkout.id}
@@ -35,6 +37,7 @@ export default async function TrainPage({
     <>
       <AppHeader title="Let's Train" />
       <main className="px-4 py-6">
+        <DeloadNotice />
         <TrainSetup
           routines={routines.filter((r) => r.isActive)}
           preselectedRoutineId={preselectedRoutineId}
