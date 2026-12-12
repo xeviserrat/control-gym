@@ -23,6 +23,8 @@
 
 ### Mid-session exercise swap
 
+**Cambiar ejercicio → Entrelazar** pairs two standalone exercises for the active session. Pending exercises appear first. Choosing one keeps both set targets and logs. A new partner adds its own sets. The partner goes next and the remaining sets alternate until one exercise is finished.
+
 During an active workout, tap **Cambiar ejercicio** under the current exercise name to substitute another exercise from the library (e.g. when equipment is taken). After selecting or creating the replacement, choose **Series del nuevo ejercicio** and confirm. The field starts with the current set target. The swap:
 
 - Saves the exercise and the set target (1–20) on the current session

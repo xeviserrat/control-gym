@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireUser, actionError, actionSuccess } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,7 +9,7 @@ import {
   startWorkoutSchema,
   swapWorkoutExerciseSchema,
 } from "@/lib/validations/workout";
-import { buildWorkoutSteps, countTotalSteps } from "@/lib/workout/steps";
+import { buildWorkoutSteps, applySessionPairs } from "@/lib/workout/steps";
 import { calculateWorkoutVolume } from "@/lib/workout/progression";
 import {
   computeStartTrainingHints,
@@ -132,17 +133,9 @@ export async function startWorkout(routineId: string, date: string) {
   return actionSuccess(workout);
 }
 
-export async function getWorkoutSession(
-  workoutId: string,
-): Promise<WorkoutSessionData | null> {
-  const user = await requireUser();
+type SessionWorkout = Prisma.WorkoutGetPayload<{ include: typeof workoutInclude }>;
 
-  const workout = await prisma.workout.findFirst({
-    where: { id: workoutId, userId: user.id, status: { not: "CANCELLED" } },
-    include: workoutInclude,
-  });
-  if (!workout) return null;
-
+function sessionSteps(workout: SessionWorkout) {
   const exercisesForSteps = workout.exercises.map((we) => ({
     id: we.id,
     routineExerciseId: we.routineExerciseId,
@@ -156,14 +149,28 @@ export async function getWorkoutSession(
     notes: we.notes,
     isOptional: we.isOptional,
     loadProgression: we.loadProgression,
-    supersetGroupId: we.routineExercise?.supersetGroupId ?? null,
+    supersetGroupId: we.pairAnchorId ? null : we.routineExercise?.supersetGroupId ?? null,
     supersetOrder: we.routineExercise?.supersetOrder ?? null,
     skipped: we.skipped,
   }));
 
   const activeExercises = exercisesForSteps.filter((e) => !e.skipped);
-  const steps = buildWorkoutSteps(activeExercises);
-  const totalSteps = countTotalSteps(activeExercises);
+  return applySessionPairs(buildWorkoutSteps(activeExercises), workout.exercises);
+}
+
+export async function getWorkoutSession(
+  workoutId: string,
+): Promise<WorkoutSessionData | null> {
+  const user = await requireUser();
+
+  const workout = await prisma.workout.findFirst({
+    where: { id: workoutId, userId: user.id, status: { not: "CANCELLED" } },
+    include: workoutInclude,
+  });
+  if (!workout) return null;
+
+  const steps = sessionSteps(workout);
+  const totalSteps = steps.length;
 
   const completedSets = workout.exercises.reduce(
     (acc, we) => acc + we.sets.length,
@@ -432,6 +439,63 @@ export async function skipExercise(workoutExerciseId: string) {
   return actionSuccess(undefined);
 }
 
+export async function pairWorkoutExercise(
+  workoutExerciseId: string,
+  newExerciseId: string,
+  targetSets: number,
+) {
+  const user = await requireUser();
+  const parsed = swapWorkoutExerciseSchema.safeParse({ workoutExerciseId, newExerciseId, targetSets });
+  if (!parsed.success || !parsed.data.targetSets) return actionError("Datos inválidos");
+
+  const result = await prisma.$transaction(async tx => {
+    const workout = await tx.workout.findFirst({
+      where: { userId: user.id, status: "IN_PROGRESS", exercises: { some: { id: workoutExerciseId } } },
+      include: workoutInclude,
+    });
+    if (!workout) return actionError("Sesión no encontrada");
+    const anchor = workout.exercises.find(e => e.id === workoutExerciseId);
+    const available = (e: SessionWorkout["exercises"][number]) =>
+      !e.skipped && !e.pairAnchorId && !e.routineExercise?.supersetGroupId &&
+      e.sets.length < e.targetSets;
+    if (!anchor || !available(anchor) || anchor.exerciseId === newExerciseId)
+      return actionError("El ejercicio actual ya no está disponible para entrelazar.");
+
+    const matches = workout.exercises.filter(e => e.exerciseId === newExerciseId);
+    let partner = matches.find(available);
+    if (!partner) {
+      if (matches.length) return actionError("Ese ejercicio ya no tiene series disponibles para entrelazar.");
+      const exercise = await tx.exercise.findFirst({
+        where: { id: newExerciseId, OR: [{ userId: user.id }, { isGlobal: true }] },
+      });
+      if (!exercise) return actionError("Ejercicio no encontrado");
+      partner = await tx.workoutExercise.create({
+        data: {
+          workoutId: workout.id, exerciseId: newExerciseId, targetSets,
+          order: Math.max(...workout.exercises.map(e => e.order)) + 1,
+          repsMin: anchor.repsMin, repsMax: anchor.repsMax, restSeconds: anchor.restSeconds,
+        },
+        include: workoutInclude.exercises.include,
+      });
+      workout.exercises.push(partner);
+    }
+    const partnerId = partner.id;
+    for (const e of [anchor, partner]) {
+      e.pairAnchorId = anchor.id;
+      e.setsBeforePair = e.sets.map(set => set.setNumber);
+      await tx.workoutExercise.update({
+        where: { id: e.id },
+        data: { pairAnchorId: anchor.id, setsBeforePair: e.setsBeforePair },
+      });
+    }
+    const index = sessionSteps(workout).findIndex(step =>
+      step.workoutExerciseId === partnerId && !partner.setsBeforePair.includes(step.setNumber));
+    return actionSuccess({ workoutId: workout.id, index });
+  }, { isolationLevel: "Serializable" });
+  if (result.success) revalidatePath(`/train/${result.data.workoutId}`);
+  return result;
+}
+
 export async function swapWorkoutExercise(
   workoutExerciseId: string,
   newExerciseId: string,
@@ -468,7 +532,7 @@ export async function swapWorkoutExercise(
   });
   if (!exercise) return actionError("Ejercicio no encontrado");
 
-  await prisma.$transaction(async (tx) => {
+  const index = await prisma.$transaction(async (tx) => {
     await tx.workoutSet.deleteMany({
       where: { workoutExerciseId: parsed.data.workoutExerciseId },
     });
@@ -477,13 +541,20 @@ export async function swapWorkoutExercise(
       where: { id: parsed.data.workoutExerciseId },
       data: {
         exerciseId: parsed.data.newExerciseId,
+        setsBeforePair: [],
         targetSets: parsed.data.targetSets,
       },
     });
+    if (!we.pairAnchorId) return undefined;
+    const updated = await tx.workout.findUniqueOrThrow({
+      where: { id: we.workoutId },
+      include: workoutInclude,
+    });
+    return sessionSteps(updated).findIndex(step => step.workoutExerciseId === we.id);
   });
 
   revalidatePath(`/train/${we.workoutId}`);
-  return actionSuccess(undefined);
+  return actionSuccess({ index });
 }
 
 export async function finishWorkout(workoutId: string) {

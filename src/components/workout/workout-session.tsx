@@ -22,6 +22,7 @@ import {
   finishWorkout,
   skipExercise,
   swapWorkoutExercise,
+  pairWorkoutExercise,
   cancelWorkout,
 } from "@/lib/actions/workouts";
 import type { WorkoutSessionData } from "@/lib/workout/types";
@@ -116,6 +117,7 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
   const inputValuesRef = useRef<SetInputValues>({ weight: "", reps: "" });
   const [canSubmit, setCanSubmit] = useState(false);
   const [showSwapPicker, setShowSwapPicker] = useState(false);
+  const [pairing, setPairing] = useState(false);
   const [replacementId, setReplacementId] = useState<string | null>(null);
   const [swapSets, setSwapSets] = useState("");
   const [swapError, setSwapError] = useState<string | null>(null);
@@ -225,6 +227,7 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
 
   function closeSwap() {
     setShowSwapPicker(false);
+    setPairing(false);
     setReplacementId(null);
     setSwapError(null);
   }
@@ -239,7 +242,7 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
     setSwapError(null);
     run(
       async () => {
-        const result = await swapWorkoutExercise(
+        const result = await (pairing ? pairWorkoutExercise : swapWorkoutExercise)(
           currentStep.workoutExerciseId,
           replacementId,
           Number(swapSets),
@@ -254,8 +257,9 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
         setJustCompleted(false);
         setSavedDraft(undefined);
         closeSwap();
-        setStepIndex(firstSetIndex);
-        persistState(firstSetIndex, "set");
+        const index = result.data.index ?? firstSetIndex;
+        setStepIndex(index);
+        persistState(index, "set");
         router.refresh();
       },
       { message: "Cambiando ejercicio…" },
@@ -316,6 +320,22 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
     ?.sets.find((s) => s.setNumber === currentStep.setNumber);
 
   const stepKey = `${currentStep.workoutExerciseId}-${currentStep.exerciseId}-${currentStep.setNumber}-${existingSet?.id ?? "new"}`;
+
+  const available = steps.filter(step =>
+    !step.supersetGroupId && !completedKeys.has(getCompletedSetKey(step)));
+  const canPair = available.some(step => step.workoutExerciseId === currentStep.workoutExerciseId);
+  const partner = available.find(step => step.exerciseId === replacementId);
+  const pairedWith = currentStep.supersetGroupId && steps.find(step =>
+    step.supersetGroupId === currentStep.supersetGroupId &&
+    step.workoutExerciseId !== currentStep.workoutExerciseId);
+  const inSession = new Set(session.workout.exercises.map(item => item.exerciseId));
+  const pendingIds = new Set(available.map(step => step.exerciseId));
+  const choices = pairing ? [
+    ...exercises.filter(ex => pendingIds.has(ex.id)).map(ex => ({
+      ...ex, muscleGroup: "En esta sesión",
+    })),
+    ...exercises.filter(ex => !inSession.has(ex.id)),
+  ] : exercises;
 
   const initialDraft =
     phase === "set" && stepIndex === initialState.stepIndex
@@ -398,26 +418,41 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
               <p className="mt-2 text-lg text-muted-foreground">
                 Serie {currentStep.setNumber} / {currentStep.totalSets}
               </p>
+              {pairedWith && (
+                <p className="mt-1 text-sm text-primary">Entrelazado con {pairedWith.exerciseName}</p>
+              )}
               {replacementId ? (
                 <form
                   onSubmit={handleSwapExercise}
                   className="mt-4 space-y-3 rounded-2xl border border-border bg-surface p-4 text-left"
                 >
-                  <label className="block text-sm font-medium">
-                    Series del nuevo ejercicio
-                    <input
-                      type="number"
-                      min={1}
-                      max={MAX_SWAP_SETS}
-                      step={1}
-                      required
-                      value={swapSets}
-                      onChange={(event) => setSwapSets(event.target.value)}
-                      disabled={pending}
-                      className="mt-1 block w-full rounded-xl border border-border bg-background px-4 py-2.5"
-                    />
-                  </label>
-                  {session.workout.exercises.some(
+                  {pairing && (
+                    <p className="text-sm">
+                      Empezarás por {partner?.exerciseName ?? exercises.find(e => e.id === replacementId)?.name ?? "el nuevo ejercicio"} y
+                      alternarás con {currentStep.exerciseName} solo en esta sesión. Se conservan las series registradas.
+                    </p>
+                  )}
+                  {pairing && partner ? (
+                    <p className="text-sm font-medium">
+                      Ya está en tu sesión. Continuarás en la serie {partner.setNumber} de {partner.totalSets}.
+                    </p>
+                  ) : (
+                    <label className="block text-sm font-medium">
+                      Series del nuevo ejercicio
+                      <input
+                        type="number"
+                        min={1}
+                        max={MAX_SWAP_SETS}
+                        step={1}
+                        required
+                        value={swapSets}
+                        onChange={(event) => setSwapSets(event.target.value)}
+                        disabled={pending}
+                        className="mt-1 block w-full rounded-xl border border-border bg-background px-4 py-2.5"
+                      />
+                    </label>
+                  )}
+                  {!pairing && session.workout.exercises.some(
                     (exercise) =>
                       exercise.id === currentStep.workoutExerciseId && exercise.sets.length > 0,
                   ) && (
@@ -428,7 +463,7 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
                   {swapError && <p role="alert" className="text-sm text-destructive">{swapError}</p>}
                   <div className="flex gap-2">
                     <Button type="submit" size="sm" loading={pending}>
-                      Confirmar cambio
+                      {pairing ? "Confirmar entrelazado" : "Confirmar cambio"}
                     </Button>
                     <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={closeSwap}>
                       Cancelar cambio
@@ -437,8 +472,28 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
                 </form>
               ) : showSwapPicker ? (
                 <div className="mt-4 text-left">
+                  {canPair && (
+                    <div className="mb-3">
+                      <div className="flex gap-2">
+                        {[false, true].map(mode => (
+                          <Button key={String(mode)} type="button" size="sm"
+                            aria-pressed={pairing === mode}
+                            variant={pairing === mode ? "primary" : "secondary"}
+                            onClick={() => setPairing(mode)} disabled={pending}>
+                            {mode ? "Entrelazar" : "Sustituir"}
+                          </Button>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {pairing
+                          ? "Elige otro ejercicio para alternar las series pendientes. Si ya está en la sesión, se usará sin duplicarlo."
+                          : "El ejercicio elegido sustituirá al actual solo en esta sesión."}
+                      </p>
+                    </div>
+                  )}
                   <AddExercisePicker
-                    exercises={exercises}
+                    key={String(pairing)}
+                    exercises={choices}
                     onAdd={setReplacementId}
                     pending={pending}
                     label="Cambiar ejercicio"
@@ -454,6 +509,7 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
                   type="button"
                   disabled={pending}
                   onClick={() => {
+                    setPairing(false);
                     setSwapSets(String(Math.min(currentStep.totalSets, MAX_SWAP_SETS)));
                     setShowSwapPicker(true);
                   }}

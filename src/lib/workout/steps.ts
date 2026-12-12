@@ -136,3 +136,38 @@ export function buildStepsFromRoutine(
 
   return buildWorkoutSteps(mapped);
 }
+
+// Freeze the completed prefix at pairing time so saving another set never
+// changes the cursor or the order on refresh.
+export function applySessionPairs(
+  steps: WorkoutStep[],
+  exercises: { id: string; pairAnchorId: string | null; setsBeforePair: number[] }[],
+) {
+  let result = steps;
+  for (const anchor of exercises) {
+    if (anchor.pairAnchorId !== anchor.id) continue;
+    const partner = exercises.find(e => e.id !== anchor.id && e.pairAnchorId === anchor.id);
+    if (!partner) continue;
+    const a = result.filter(s => s.workoutExerciseId === anchor.id);
+    const b = result.filter(s => s.workoutExerciseId === partner.id);
+    if (!a.length || !b.length) continue;
+
+    const before = (s: WorkoutStep) =>
+      (s.workoutExerciseId === anchor.id ? anchor : partner).setsBeforePair.includes(s.setNumber);
+    const prefix = [...a, ...b].filter(before);
+    const remainingA = a.filter(s => !before(s));
+    const remainingB = b.filter(s => !before(s));
+    const block = prefix.map(s => ({ ...s, supersetGroupId: anchor.id }));
+    for (let i = 0; i < Math.max(remainingA.length, remainingB.length); i++) {
+      const round = [remainingB[i], remainingA[i]].filter(Boolean);
+      round.forEach((s, j) => block.push({
+        ...s, supersetGroupId: anchor.id, isLastInSupersetRound: j === round.length - 1,
+      }));
+    }
+    result = result.flatMap(s => {
+      if (s === a[0]) return block;
+      return s.workoutExerciseId === anchor.id || s.workoutExerciseId === partner.id ? [] : [s];
+    });
+  }
+  return result;
+}
