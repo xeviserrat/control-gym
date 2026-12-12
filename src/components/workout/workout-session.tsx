@@ -21,6 +21,7 @@ import {
   completeSet,
   finishWorkout,
   skipExercise,
+  changeWorkoutSets,
   swapWorkoutExercise,
   pairWorkoutExercise,
   cancelWorkout,
@@ -236,6 +237,25 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
     event.preventDefault();
     if (!currentStep || !replacementId || pending) return;
 
+    if (editingSets) {
+      const total = Number(swapSets);
+      run(async () => {
+        const result = await changeWorkoutSets(currentStep.workoutExerciseId, total);
+        if (!result.success) {
+          setSwapError(result.error);
+          return;
+        }
+        closeSwap();
+        if (currentStep.setNumber > total) {
+          setSavedDraft(undefined);
+          goToStep(steps.findIndex(step =>
+            step.workoutExerciseId === currentStep.workoutExerciseId && step.setNumber === total));
+        }
+        router.refresh();
+      }, { message: "Guardando series…" });
+      return;
+    }
+
     const firstSetIndex = steps.findIndex(
       (step) => step.workoutExerciseId === currentStep.workoutExerciseId,
     );
@@ -315,9 +335,12 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
   }
 
   const prev = session.previousPerformance[currentStep.exerciseId];
-  const existingSet = session.workout.exercises
+  const editingSets = !pairing && replacementId === currentStep.exerciseId;
+  const currentSets = session.workout.exercises
     .find((we) => we.id === currentStep.workoutExerciseId)
-    ?.sets.find((s) => s.setNumber === currentStep.setNumber);
+    ?.sets ?? [];
+  const minSets = editingSets ? Math.max(1, ...currentSets.map(s => s.setNumber)) : 1;
+  const existingSet = currentSets.find((s) => s.setNumber === currentStep.setNumber);
 
   const stepKey = `${currentStep.workoutExerciseId}-${currentStep.exerciseId}-${currentStep.setNumber}-${existingSet?.id ?? "new"}`;
 
@@ -438,10 +461,10 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
                     </p>
                   ) : (
                     <label className="block text-sm font-medium">
-                      Series del nuevo ejercicio
+                      {editingSets ? `Series de ${currentStep.exerciseName}` : "Series del nuevo ejercicio"}
                       <input
                         type="number"
-                        min={1}
+                        min={minSets}
                         max={MAX_SWAP_SETS}
                         step={1}
                         required
@@ -452,10 +475,12 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
                       />
                     </label>
                   )}
-                  {!pairing && session.workout.exercises.some(
-                    (exercise) =>
-                      exercise.id === currentStep.workoutExerciseId && exercise.sets.length > 0,
-                  ) && (
+                  {editingSets && (
+                    <p className="text-sm text-muted-foreground">
+                      Solo para esta sesión. Se conservan las series registradas. Mínimo: {minSets}.
+                    </p>
+                  )}
+                  {!editingSets && !pairing && currentSets.length > 0 && (
                     <p className="text-sm text-muted-foreground">
                       Al confirmar se borrarán las series registradas del ejercicio anterior.
                     </p>
@@ -472,6 +497,12 @@ export function WorkoutSession({ session, exercises }: WorkoutSessionProps) {
                 </form>
               ) : showSwapPicker ? (
                 <div className="mt-4 text-left">
+                  {!pairing && (
+                    <Button type="button" size="sm" variant="secondary" className="mb-3"
+                      disabled={pending} onClick={() => setReplacementId(currentStep.exerciseId)}>
+                      Cambiar series de {currentStep.exerciseName}
+                    </Button>
+                  )}
                   {canPair && (
                     <div className="mb-3">
                       <div className="flex gap-2">

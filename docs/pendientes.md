@@ -25,7 +25,7 @@ Cada fila es un encargo para un futuro agente. Los identificadores sirven para r
 | [ ] | **CG-07 · Alternativas por material** | Etiquetar ejercicios, ordenar sustitutos y recordar la última elección compatible. [Spec](./specs/entrenamiento.md#alternativas-por-material) |
 | Implementado en rama | **CG-10 · Semana de descarga** | Configurar la frecuencia y la última semana de descarga en Perfil y avisar en Inicio y Entrenar la semana anterior y la de descarga. Las semanas empiezan el lunes. [Spec](./specs/entrenamiento.md#semana-de-descarga) |
 | En revisión | **Entrelazar durante la sesión** | [Spec](./specs/entrenamiento.md#entrelazar-durante-la-sesión). Pendiente de validar con la migración aplicada. |
-| Implementado | **Series al cambiar un ejercicio** | Elegir las series del sustituto en la sesión activa. [Spec](./specs/entrenamiento.md#series-al-cambiar-un-ejercicio) |
+| Implementado | **Series al cambiar un ejercicio** | Ajustar las series del ejercicio actual o del sustituto en la sesión activa. [Spec](./specs/entrenamiento.md#series-al-cambiar-un-ejercicio) |
 
 ## Fase 4 · Entrenar sin cobertura
 
