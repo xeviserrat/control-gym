@@ -1,3 +1,5 @@
+import { DeloadProvider } from "@/components/profile/deload";
+import { readDeload } from "@/lib/deload";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { requireUser, ensureProfile } from "@/lib/auth";
 import { ensureOnboarding } from "@/lib/seed/ensure-onboarding";
@@ -13,7 +15,9 @@ export default async function AppLayout({
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-background pb-20">
-      {children}
+      <DeloadProvider value={readDeload(user.user_metadata?.deload)}>
+        {children}
+      </DeloadProvider>
       <BottomNav />
     </div>
   );
